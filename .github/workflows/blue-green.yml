@@ -33,6 +33,7 @@ jobs:
       action: ${{ inputs.action }}
       commit: ${{ inputs.commit }}
       staging_url: ${{ vars.STAGING_URL }}
+      blue_url: ${{ vars.BLUE_URL }}
       green_url: ${{ vars.GREEN_URL }}
       router_url: ${{ vars.ROUTER_URL }}
 
@@ -177,4 +178,3 @@ jobs:
             "${router_url%/}/health/ready"
 
           echo "production smoke tests passed."
-          
