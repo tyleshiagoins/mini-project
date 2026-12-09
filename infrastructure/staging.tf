@@ -1,8 +1,44 @@
+variable "service_name" {
+  description = "name of the staging service"
+  type        = string
+  default     = "task-tracker"
+}
+
+variable "service_plan" {
+  description = "hosting plan for the service"
+  type        = string
+  default     = "free"
+}
+
+variable "service_region" {
+  description = "region where the service runs"
+  type        = string
+  default     = "oregon"
+}
+
+variable "repository_url" {
+  description = "github repository containing the application"
+  type        = string
+  default     = "https://github.com/tyleshiagoins/mini-project"
+}
+
+variable "deployment_branch" {
+  description = "branch used for staging deployment"
+  type        = string
+  default     = "main"
+}
+
+variable "app_environment" {
+  description = "environment for the application"
+  type        = string
+  default     = "staging"
+}
+
 resource "render_web_service" "staging" {
-  name              = "task-tracker"
-  plan              = "free"
-  region            = "oregon"
-  health_check_path = "/"
+  name              = var.service_name
+  plan              = var.service_plan
+  region            = var.service_region
+  health_check_path = "/health/ready"
 
   env_vars = {
     APP_ENV = {
@@ -14,8 +50,8 @@ resource "render_web_service" "staging" {
 
   runtime_source = {
     native_runtime = {
-      repo_url      = "https://github.com/tyleshiagoins/mini-project"
-      branch        = "main"
+      repo_url      = var.repository_url
+      branch        = var.deployment_branch
       runtime       = "python"
       build_command = "bash build_staging.sh"
       auto_deploy   = false
@@ -30,10 +66,4 @@ resource "render_web_service" "staging" {
       custom_domains
     ]
   }
-}
-
-variable "app_environment" {
-  description = "Environment for the application"
-  type        = string
-  default     = "staging"
 }

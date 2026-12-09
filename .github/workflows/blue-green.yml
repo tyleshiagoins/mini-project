@@ -27,6 +27,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: ${{ inputs.action == 'prepare green' && 'staging' || 'production-approval' }}
     env:
       action: ${{ inputs.action }}
       commit: ${{ inputs.commit }}

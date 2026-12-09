@@ -28,15 +28,15 @@ jobs:
         python -m pip install --only-binary=:all: --require-hashes -r task-tracker/requirements-lock.txt
 
     - name: linting standards
-      run: flake8 . --count --max-complexity=10 --max-line-length=127 --statistics
+      run: python -m flake8 task-tracker --count --max-complexity=10 --max-line-length=127 --statistics
 
     - name: run tests
-      run: pytest --cov=greeting --cov=task-tracker --cov-report=xml:coverage.xml --cov-report=term-missing --cov-fail-under=80
+      run: python -m pytest task-tracker --cov=app --cov=router --cov-report=xml:coverage.xml --cov-report=term-missing --cov-fail-under=80
 
     - name: build
-      run: python -m compileall -q .
+      run: python -m compileall -q task-tracker
 
-    - name: SonarCloud Scan
+    - name: sonarcloud scan
       if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
       uses: SonarSource/sonarqube-scan-action@299e4b793aaa83bf2aba7c9c14bedbb485688ec4
       with:
@@ -115,13 +115,20 @@ jobs:
               "$staging_address/" --output staging-home.html
 
             grep -q "Task Tracker" staging-home.html
-            echo "Tests passed."
+
+            curl --fail --silent --show-error --max-time 60 \
+              "$staging_address/health/live" --output /dev/null
+
+            curl --fail --silent --show-error --max-time 60 \
+              "$staging_address/health/ready" --output /dev/null
+
+            echo "staging version, homepage, and health checks passed."
             exit 0
           fi
 
-          echo "Waiting for deployment."
+          echo "waiting for the selected deployment ($attempt/30)."
           sleep 10
         done
 
-        echo "Tests failed."
+        echo "staging did not serve the selected version in time."
         exit 1
