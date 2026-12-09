@@ -27,10 +27,13 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: ${{ inputs.action == 'prepare green' && 'staging' || 'production-approval' }}
     env:
       action: ${{ inputs.action }}
       commit: ${{ inputs.commit }}
       staging_url: ${{ vars.STAGING_URL }}
+      blue_url: ${{ vars.BLUE_URL }}
       green_url: ${{ vars.GREEN_URL }}
       router_url: ${{ vars.ROUTER_URL }}
 
@@ -126,8 +129,23 @@ jobs:
         run: |
           if [[ "$action" == "switch to blue" ]]; then
             color=blue
+
+            curl --fail --silent --show-error --max-time 75 \
+              "${blue_url%/}/health/live" --output /dev/null
+
+            curl --fail --silent --show-error --max-time 75 \
+              "${blue_url%/}/health/ready" --output /dev/null
+
+            expected_version=$(curl --fail --silent --show-error --max-time 75 \
+              "${blue_url%/}/static/deployment-version.txt")
           else
             color=green
+            expected_version="$commit"
+          fi
+
+          if [[ ! "$expected_version" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "the selected service must provide a valid deployment commit id."
+            exit 1
           fi
 
           curl --fail --silent --show-error --max-time 90 \
@@ -140,7 +158,15 @@ jobs:
           grep -Eqi "^x-deployment-color: $color[[:space:]]*$" router-headers.txt
           grep -q "Task Tracker" router.html
 
-          echo "the public link is serving $color."
+          public_version=$(curl --fail --silent --show-error --max-time 75 \
+            "${router_url%/}/static/deployment-version.txt")
+
+          if [[ "$public_version" != "$expected_version" ]]; then
+            echo "the public link is not serving the expected commit."
+            exit 1
+          fi
+
+          echo "the public link is serving $color at commit $public_version."
 
       - name: run production smoke tests
         if: inputs.action != 'prepare green'
@@ -152,4 +178,3 @@ jobs:
             "${router_url%/}/health/ready"
 
           echo "production smoke tests passed."
-          
